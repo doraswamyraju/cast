@@ -4,6 +4,12 @@ set -euo pipefail
 echo "==> Pulling latest code from GitHub..."
 git pull --ff-only origin main
 
+echo "==> Installing dependencies (including devDependencies for build)..."
+npm ci --include=dev
+
+echo "==> Building web frontend & API (includes Prisma generate)..."
+npm run build
+
 echo "==> Loading environment variables from .env..."
 if [ -f .env ]; then
   set -a
@@ -13,12 +19,6 @@ if [ -f .env ]; then
 else
   echo "WARNING: .env file not found. Copy .env.example to .env and configure it."
 fi
-
-echo "==> Installing dependencies..."
-npm ci
-
-echo "==> Building web frontend & API (includes Prisma generate)..."
-npm run build
 
 if [ -n "${DATABASE_URL:-}" ]; then
   echo "==> Syncing PostgreSQL schema..."

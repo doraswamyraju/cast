@@ -4,11 +4,26 @@ set -euo pipefail
 echo "==> Pulling latest code from GitHub..."
 git pull --ff-only origin main
 
+echo "==> Loading environment variables from .env..."
+if [ -f .env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  source .env
+  set +a
+else
+  echo "WARNING: .env file not found. Copy .env.example to .env and configure it."
+fi
+
 echo "==> Installing dependencies..."
 npm ci
 
-echo "==> Building web frontend & API..."
+echo "==> Building web frontend & API (includes Prisma generate)..."
 npm run build
+
+if [ -n "${DATABASE_URL:-}" ]; then
+  echo "==> Syncing PostgreSQL schema..."
+  npm run db:push
+fi
 
 echo "==> Reloading PM2 process (jci-cast)..."
 if pm2 describe jci-cast >/dev/null 2>&1; then

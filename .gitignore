@@ -9,6 +9,7 @@ pnpm-debug.log*
 dist/
 build/
 .vite/
+*.tsbuildinfo
 
 # Environment & Secrets (NEVER commit to public repo)
 .env

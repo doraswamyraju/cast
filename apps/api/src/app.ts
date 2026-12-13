@@ -5,6 +5,11 @@ import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { adminRouter } from './routes/adminUsers.js';
+import { authRouter } from './routes/auth.js';
+import { businessesRouter } from './routes/businesses.js';
+import { categoriesRouter } from './routes/categories.js';
 import { healthRouter } from './routes/health.js';
 
 export function createApp() {
@@ -22,7 +27,6 @@ export function createApp() {
   app.use(
     cors({
       origin: (origin, callback) => {
-        // Allow server-to-server, curl, and same-origin requests
         if (!origin) return callback(null, true);
         if (env.nodeEnv !== 'production' || env.corsOrigins.length === 0) {
           return callback(null, true);
@@ -42,6 +46,10 @@ export function createApp() {
 
   // Versioned API routes
   app.use('/api/v1', healthRouter);
+  app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1/categories', categoriesRouter);
+  app.use('/api/v1/businesses', businessesRouter);
+  app.use('/api/v1/admin', adminRouter);
 
   // Ensure unknown /api/* routes always return JSON 404 (never SPA HTML)
   app.use('/api', (req, res) => {
@@ -69,6 +77,8 @@ export function createApp() {
       });
     });
   }
+
+  app.use(errorHandler);
 
   return app;
 }

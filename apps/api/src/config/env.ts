@@ -5,7 +5,7 @@ import dotenv from 'dotenv';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load root .env if present (safe when running from repo root or apps/api)
+// Load root .env if present (works from both src/ and dist/)
 dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
 dotenv.config();
 
@@ -27,4 +27,11 @@ export const env = {
     process.env.MEDIA_STORAGE_DIR ??
     path.resolve(__dirname, '../../../../storage/media'),
   webDistDir: path.resolve(__dirname, '../../../web/dist'),
+  databaseUrl: process.env.DATABASE_URL ?? '',
+  jwtSecret: process.env.JWT_SECRET ?? 'dev-only-jwt-secret-change-me',
+  jwtRefreshSecret:
+    process.env.JWT_REFRESH_SECRET ?? 'dev-only-refresh-secret-change-me',
+  jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '1h',
+  jwtRefreshExpiresDays: Number(process.env.JWT_REFRESH_EXPIRES_DAYS ?? 30),
+  jciIntegrationKey: process.env.JCI_INTEGRATION_KEY ?? '',
 };

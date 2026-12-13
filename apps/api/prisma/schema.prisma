@@ -19,6 +19,33 @@ enum UserStatus {
   SUSPENDED
 }
 
+enum CreativeType {
+  IMAGE
+  VIDEO
+}
+
+enum CreativeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum CampaignTargetMode {
+  ALL
+  AREAS
+  CATEGORIES
+  BUSINESSES
+}
+
+enum CampaignStatus {
+  DRAFT
+  PENDING_APPROVAL
+  ACTIVE
+  PAUSED
+  COMPLETED
+  REJECTED
+}
+
 model User {
   id               String         @id @default(cuid())
   email            String         @unique
@@ -32,9 +59,13 @@ model User {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
-  businesses       Business[]
-  refreshTokens    RefreshToken[]
-  auditLogs        AuditLog[]     @relation("AuditActor")
+  businesses        Business[]
+  refreshTokens     RefreshToken[]
+  auditLogs         AuditLog[]     @relation("AuditActor")
+  uploadedCreatives Creative[]     @relation("CreativeUploader")
+  reviewedCreatives Creative[]     @relation("CreativeReviewer")
+  createdCampaigns  Campaign[]     @relation("CampaignCreator")
+  approvedCampaigns Campaign[]     @relation("CampaignApprover")
 
   @@index([status])
   @@index([externalMemberId])
@@ -66,25 +97,90 @@ model Category {
 }
 
 model Business {
-  id               String    @id @default(cuid())
+  id               String     @id @default(cuid())
   ownerId          String
   categoryId       String?
   name             String
   area             String
-  city             String    @default("Tirupati")
+  city             String     @default("Tirupati")
   address          String?
   contactPhone     String?
-  isDisplayPartner Boolean   @default(false)
-  isActive         Boolean   @default(true)
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  isDisplayPartner Boolean    @default(false)
+  isActive         Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
 
-  owner            User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  category         Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  owner            User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  category         Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  creatives        Creative[]
+  campaigns        Campaign[]
 
   @@index([ownerId])
   @@index([categoryId])
   @@index([area])
+}
+
+model Creative {
+  id                 String         @id @default(cuid())
+  businessId         String
+  uploadedById       String
+  title              String
+  type               CreativeType
+  mimeType           String
+  originalName       String
+  storedFileName     String         @unique
+  publicUrl          String
+  fileSizeBytes      Int
+  sha256             String
+  defaultDurationSec Int            @default(15)
+  status             CreativeStatus @default(PENDING)
+  rejectionReason    String?
+  reviewedById       String?
+  reviewedAt         DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  business           Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  uploadedBy         User           @relation("CreativeUploader", fields: [uploadedById], references: [id], onDelete: Cascade)
+  reviewedBy         User?          @relation("CreativeReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  campaigns          Campaign[]
+
+  @@index([businessId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Campaign {
+  id                 String             @id @default(cuid())
+  businessId         String
+  creativeId         String
+  createdById        String
+  name               String
+  startDate          DateTime
+  endDate            DateTime
+  displayDurationSec Int                @default(15)
+  priority           Int                @default(1)
+  targetMode         CampaignTargetMode @default(ALL)
+  targetAreas        String[]           @default([])
+  targetCategoryIds  String[]           @default([])
+  targetBusinessIds  String[]           @default([])
+  status             CampaignStatus     @default(PENDING_APPROVAL)
+  notes              String?
+  rejectionReason    String?
+  approvedById       String?
+  approvedAt         DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  business           Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  creative           Creative           @relation(fields: [creativeId], references: [id], onDelete: Restrict)
+  createdBy          User               @relation("CampaignCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  approvedBy         User?              @relation("CampaignApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@index([creativeId])
+  @@index([status])
+  @@index([startDate, endDate])
 }
 
 model AuditLog {

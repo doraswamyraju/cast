@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
+import multer from 'multer';
 import { ZodError } from 'zod';
 
 export class ApiError extends Error {
@@ -22,6 +23,21 @@ export function errorHandler(
   if (err instanceof ApiError) {
     res.status(err.statusCode).json({
       error: err.code,
+      message: err.message,
+    });
+    return;
+  }
+
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      res.status(413).json({
+        error: 'FILE_TOO_LARGE',
+        message: 'Uploaded file exceeds the maximum allowed size.',
+      });
+      return;
+    }
+    res.status(400).json({
+      error: 'UPLOAD_ERROR',
       message: err.message,
     });
     return;

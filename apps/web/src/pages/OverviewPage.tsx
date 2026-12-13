@@ -5,8 +5,9 @@ import {
   CheckCircle2,
   Clock,
   Database,
+  FileImage,
+  Megaphone,
   Monitor,
-  Tags,
   Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -73,7 +74,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (tab: string) => void
 
       {/* Stat Cards */}
       {isAdmin && overview ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <button
             type="button"
             onClick={() => onNavigate('users')}
@@ -123,17 +124,36 @@ export function OverviewPage({ onNavigate }: { onNavigate: (tab: string) => void
 
           <button
             type="button"
-            onClick={() => onNavigate('categories')}
+            onClick={() => onNavigate('creatives')}
             className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 text-left transition hover:border-sky-500/40"
           >
             <div className="flex items-center justify-between text-slate-400">
-              <span className="text-xs font-medium">Ad Categories</span>
-              <Tags className="h-4 w-4 text-sky-400" />
+              <span className="text-xs font-medium">Creatives Queue</span>
+              <FileImage className="h-4 w-4 text-amber-400" />
             </div>
             <p className="mt-2 text-2xl font-bold text-white">
-              {overview.stats.activeCategories}
+              {overview.stats.pendingCreatives}
             </p>
-            <p className="mt-1 text-xs text-slate-400">Active targeting groups</p>
+            <p className="mt-1 text-xs text-slate-400">
+              Pending review ({overview.stats.approvedCreatives} approved)
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('campaigns')}
+            className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 text-left transition hover:border-sky-500/40"
+          >
+            <div className="flex items-center justify-between text-slate-400">
+              <span className="text-xs font-medium">Active Campaigns</span>
+              <Megaphone className="h-4 w-4 text-emerald-400" />
+            </div>
+            <p className="mt-2 text-2xl font-bold text-white">
+              {overview.stats.activeCampaigns}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              {overview.stats.pendingCampaigns} awaiting approval
+            </p>
           </button>
         </div>
       ) : (

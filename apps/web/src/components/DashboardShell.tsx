@@ -15,7 +15,9 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { AuditLogsPage } from '../pages/AuditLogsPage';
 import { BusinessesPage } from '../pages/BusinessesPage';
+import { CampaignsPage } from '../pages/CampaignsPage';
 import { CategoriesPage } from '../pages/CategoriesPage';
+import { CreativesPage } from '../pages/CreativesPage';
 import { OverviewPage } from '../pages/OverviewPage';
 import { UsersPage } from '../pages/UsersPage';
 
@@ -30,8 +32,8 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'businesses', label: 'Businesses', icon: Building2 },
-  { id: 'creatives', label: 'Creatives & Media', icon: FileImage, badge: 'Step 3' },
-  { id: 'campaigns', label: 'Campaigns', icon: Megaphone, badge: 'Step 3' },
+  { id: 'creatives', label: 'Creatives & Media', icon: FileImage },
+  { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
   { id: 'displays', label: 'Display Monitors', icon: Monitor, badge: 'Step 4' },
   { id: 'users', label: 'Members & Roles', icon: Users, adminOnly: true },
   { id: 'categories', label: 'Categories', icon: Tags, adminOnly: true },
@@ -56,6 +58,10 @@ export function DashboardShell() {
         return <OverviewPage onNavigate={selectTab} />;
       case 'businesses':
         return <BusinessesPage />;
+      case 'creatives':
+        return <CreativesPage onNavigate={selectTab} />;
+      case 'campaigns':
+        return <CampaignsPage onNavigate={selectTab} />;
       case 'users':
         return isAdmin ? <UsersPage /> : <OverviewPage onNavigate={selectTab} />;
       case 'categories':

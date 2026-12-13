@@ -26,6 +26,7 @@ export const env = {
   mediaStorageDir:
     process.env.MEDIA_STORAGE_DIR ??
     path.resolve(__dirname, '../../../../storage/media'),
+  maxUploadMb: Number(process.env.MAX_UPLOAD_MB ?? 80),
   webDistDir: path.resolve(__dirname, '../../../web/dist'),
   databaseUrl: process.env.DATABASE_URL ?? '',
   jwtSecret: process.env.JWT_SECRET ?? 'dev-only-jwt-secret-change-me',

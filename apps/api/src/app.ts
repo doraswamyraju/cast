@@ -5,17 +5,21 @@ import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env.js';
+import { ensureMediaStorageDir } from './lib/media.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { adminRouter } from './routes/adminUsers.js';
 import { authRouter } from './routes/auth.js';
 import { businessesRouter } from './routes/businesses.js';
+import { campaignsRouter } from './routes/campaigns.js';
 import { categoriesRouter } from './routes/categories.js';
+import { creativesRouter } from './routes/creatives.js';
 import { healthRouter } from './routes/health.js';
 
 export function createApp() {
   const app = express();
 
   app.set('trust proxy', 1);
+  ensureMediaStorageDir();
 
   app.use(
     helmet({
@@ -44,11 +48,22 @@ export function createApp() {
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: true }));
 
+  // Local VPS media static fallback (Nginx serves /media/ directly in production)
+  app.use(
+    '/media',
+    express.static(env.mediaStorageDir, {
+      maxAge: '30d',
+      acceptRanges: true,
+    })
+  );
+
   // Versioned API routes
   app.use('/api/v1', healthRouter);
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/categories', categoriesRouter);
   app.use('/api/v1/businesses', businessesRouter);
+  app.use('/api/v1/creatives', creativesRouter);
+  app.use('/api/v1/campaigns', campaignsRouter);
   app.use('/api/v1/admin', adminRouter);
 
   // Ensure unknown /api/* routes always return JSON 404 (never SPA HTML)

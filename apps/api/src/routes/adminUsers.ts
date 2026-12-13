@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import { UserRole, UserStatus } from '@prisma/client';
+import {
+  CampaignStatus,
+  CreativeStatus,
+  UserRole,
+  UserStatus,
+} from '@prisma/client';
 import { z } from 'zod';
 import { writeAuditLog } from '../lib/audit.js';
 import { prisma } from '../lib/prisma.js';
@@ -24,6 +29,10 @@ adminRouter.get('/overview', async (_req, res, next) => {
       totalBusinesses,
       displayPartnerBusinesses,
       activeCategories,
+      pendingCreatives,
+      approvedCreatives,
+      activeCampaigns,
+      pendingCampaigns,
       recentLogs,
     ] = await Promise.all([
       prisma.user.count(),
@@ -31,6 +40,10 @@ adminRouter.get('/overview', async (_req, res, next) => {
       prisma.business.count({ where: { isActive: true } }),
       prisma.business.count({ where: { isActive: true, isDisplayPartner: true } }),
       prisma.category.count({ where: { isActive: true } }),
+      prisma.creative.count({ where: { status: CreativeStatus.PENDING } }),
+      prisma.creative.count({ where: { status: CreativeStatus.APPROVED } }),
+      prisma.campaign.count({ where: { status: CampaignStatus.ACTIVE } }),
+      prisma.campaign.count({ where: { status: CampaignStatus.PENDING_APPROVAL } }),
       prisma.auditLog.findMany({
         take: 10,
         orderBy: { createdAt: 'desc' },
@@ -47,6 +60,10 @@ adminRouter.get('/overview', async (_req, res, next) => {
         totalBusinesses,
         displayPartnerBusinesses,
         activeCategories,
+        pendingCreatives,
+        approvedCreatives,
+        activeCampaigns,
+        pendingCampaigns,
       },
       recentLogs,
     });

@@ -1,5 +1,15 @@
 export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'ADVERTISER' | 'DISPLAY_PARTNER';
 export type UserStatus = 'ACTIVE' | 'SUSPENDED';
+export type CreativeType = 'IMAGE' | 'VIDEO';
+export type CreativeStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type CampaignTargetMode = 'ALL' | 'AREAS' | 'CATEGORIES' | 'BUSINESSES';
+export type CampaignStatus =
+  | 'DRAFT'
+  | 'PENDING_APPROVAL'
+  | 'ACTIVE'
+  | 'PAUSED'
+  | 'COMPLETED'
+  | 'REJECTED';
 
 export interface User {
   id: string;
@@ -44,6 +54,72 @@ export interface Business {
   owner: { id: string; fullName: string; email: string; phone: string | null };
 }
 
+export interface Creative {
+  id: string;
+  businessId: string;
+  uploadedById: string;
+  title: string;
+  type: CreativeType;
+  mimeType: string;
+  originalName: string;
+  storedFileName: string;
+  publicUrl: string;
+  fileSizeBytes: number;
+  sha256: string;
+  defaultDurationSec: number;
+  status: CreativeStatus;
+  rejectionReason: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  business: { id: string; name: string; area: string; ownerId: string };
+  uploadedBy: { id: string; fullName: string; email: string };
+  reviewedBy: { id: string; fullName: string; email: string } | null;
+  _count?: { campaigns: number };
+}
+
+export interface Campaign {
+  id: string;
+  businessId: string;
+  creativeId: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  displayDurationSec: number;
+  priority: number;
+  targetMode: CampaignTargetMode;
+  targetAreas: string[];
+  targetCategoryIds: string[];
+  targetBusinessIds: string[];
+  status: CampaignStatus;
+  notes: string | null;
+  rejectionReason: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+  business: { id: string; name: string; area: string; ownerId: string };
+  creative: {
+    id: string;
+    title: string;
+    type: CreativeType;
+    publicUrl: string;
+    status: CreativeStatus;
+    defaultDurationSec: number;
+  };
+  createdBy: { id: string; fullName: string; email: string };
+  approvedBy: { id: string; fullName: string; email: string } | null;
+}
+
+export interface TargetingOptions {
+  areas: string[];
+  categories: { id: string; name: string; slug: string }[];
+  displayPartners: {
+    id: string;
+    name: string;
+    area: string;
+    city: string;
+    category: { id: string; name: string } | null;
+  }[];
+}
+
 export interface AuditLog {
   id: string;
   action: string;
@@ -74,6 +150,10 @@ export interface AdminOverview {
     totalBusinesses: number;
     displayPartnerBusinesses: number;
     activeCategories: number;
+    pendingCreatives: number;
+    approvedCreatives: number;
+    activeCampaigns: number;
+    pendingCampaigns: number;
   };
   recentLogs: AuditLog[];
 }

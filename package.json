@@ -1,0 +1,19 @@
+{
+  "name": "jci-cast",
+  "version": "0.1.0",
+  "private": true,
+  "description": "JCI Tirupati Innovations – Digital Advertising Network (API + Web Portal)",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@jci-cast/api",
+    "dev:web": "npm run dev --workspace=@jci-cast/web",
+    "build": "npm run build --workspace=@jci-cast/web && npm run build --workspace=@jci-cast/api",
+    "start": "npm run start --workspace=@jci-cast/api",
+    "typecheck": "npm run typecheck --workspace=@jci-cast/api && npm run typecheck --workspace=@jci-cast/web"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -10,6 +10,7 @@ export type CampaignStatus =
   | 'PAUSED'
   | 'COMPLETED'
   | 'REJECTED';
+export type DeviceStatus = 'PENDING_PAIRING' | 'ACTIVE' | 'SUSPENDED';
 
 export interface User {
   id: string;
@@ -143,6 +144,91 @@ export interface HealthInfo {
   timestamp: string;
 }
 
+export interface DisplayDevice {
+  id: string;
+  businessId: string;
+  name: string;
+  locationNote: string | null;
+  resolution: string | null;
+  orientation: string;
+  pairingCode: string | null;
+  pairingCodeExpiresAt: string | null;
+  isPaired: boolean;
+  status: DeviceStatus;
+  lastSeenAt: string | null;
+  lastIp: string | null;
+  playerVersion: string | null;
+  isOnline: boolean;
+  createdAt: string;
+  business: {
+    id: string;
+    name: string;
+    area: string;
+    city: string;
+    isDisplayPartner: boolean;
+    category: { id: string; name: string } | null;
+    owner: { id: string; fullName: string; email: string };
+  };
+}
+
+export interface PlaylistItem {
+  slotIndex: number;
+  campaignId: string;
+  campaignName: string;
+  creativeId: string;
+  title: string;
+  type: CreativeType;
+  mimeType: string;
+  url: string;
+  sha256: string;
+  fileSizeBytes: number;
+  durationSec: number;
+  priority: number;
+  businessName: string;
+}
+
+export interface ComputedPlaylist {
+  playlistVersion: string;
+  generatedAt: string;
+  pollIntervalSec: number;
+  itemCount: number;
+  totalLoopDurationSec: number;
+  items: PlaylistItem[];
+}
+
+export interface PlaybackReport {
+  days: number;
+  since: string;
+  disclaimer: string;
+  totals: {
+    downloaded: number;
+    started: number;
+    completed: number;
+    totalPlaySeconds: number;
+  };
+  byCampaign: {
+    campaignId: string;
+    campaignName: string;
+    businessName: string;
+    creativeTitle: string;
+    downloaded: number;
+    started: number;
+    completed: number;
+    totalPlaySeconds: number;
+  }[];
+  byDevice: {
+    deviceId: string;
+    deviceName: string;
+    businessName: string;
+    area: string;
+    isOnline: boolean;
+    downloaded: number;
+    started: number;
+    completed: number;
+    totalPlaySeconds: number;
+  }[];
+}
+
 export interface AdminOverview {
   stats: {
     totalUsers: number;
@@ -154,6 +240,9 @@ export interface AdminOverview {
     approvedCreatives: number;
     activeCampaigns: number;
     pendingCampaigns: number;
+    totalDisplays: number;
+    onlineDisplays: number;
+    completedPlays24h: number;
   };
   recentLogs: AuditLog[];
 }

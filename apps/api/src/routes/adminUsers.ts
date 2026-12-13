@@ -2,11 +2,14 @@ import { Router } from 'express';
 import {
   CampaignStatus,
   CreativeStatus,
+  DeviceStatus,
+  PlaybackEventType,
   UserRole,
   UserStatus,
 } from '@prisma/client';
 import { z } from 'zod';
 import { writeAuditLog } from '../lib/audit.js';
+import { isDeviceOnline } from '../lib/playlist.js';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { ApiError } from '../middleware/errorHandler.js';
@@ -23,6 +26,7 @@ const updateUserSchema = z.object({
 
 adminRouter.get('/overview', async (_req, res, next) => {
   try {
+    const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const [
       totalUsers,
       activeUsers,
@@ -33,6 +37,8 @@ adminRouter.get('/overview', async (_req, res, next) => {
       approvedCreatives,
       activeCampaigns,
       pendingCampaigns,
+      displays,
+      completedPlays24h,
       recentLogs,
     ] = await Promise.all([
       prisma.user.count(),
@@ -44,6 +50,15 @@ adminRouter.get('/overview', async (_req, res, next) => {
       prisma.creative.count({ where: { status: CreativeStatus.APPROVED } }),
       prisma.campaign.count({ where: { status: CampaignStatus.ACTIVE } }),
       prisma.campaign.count({ where: { status: CampaignStatus.PENDING_APPROVAL } }),
+      prisma.displayDevice.findMany({
+        select: { status: true, lastSeenAt: true },
+      }),
+      prisma.playbackEvent.count({
+        where: {
+          eventType: PlaybackEventType.COMPLETED,
+          occurredAt: { gte: last24h },
+        },
+      }),
       prisma.auditLog.findMany({
         take: 10,
         orderBy: { createdAt: 'desc' },
@@ -52,6 +67,11 @@ adminRouter.get('/overview', async (_req, res, next) => {
         },
       }),
     ]);
+
+    const totalDisplays = displays.length;
+    const onlineDisplays = displays.filter(
+      (d) => d.status === DeviceStatus.ACTIVE && isDeviceOnline(d.lastSeenAt)
+    ).length;
 
     res.json({
       stats: {
@@ -64,6 +84,9 @@ adminRouter.get('/overview', async (_req, res, next) => {
         approvedCreatives,
         activeCampaigns,
         pendingCampaigns,
+        totalDisplays,
+        onlineDisplays,
+        completedPlays24h,
       },
       recentLogs,
     });

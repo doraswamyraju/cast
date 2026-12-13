@@ -18,7 +18,7 @@ healthRouter.get('/health', async (_req, res) => {
   res.json({
     status: database === 'connected' ? 'ok' : 'degraded',
     service: 'jci-cast-api',
-    version: '0.3.0',
+    version: '0.4.0',
     environment: env.nodeEnv,
     port: env.port,
     database,

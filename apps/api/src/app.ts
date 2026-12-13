@@ -13,7 +13,10 @@ import { businessesRouter } from './routes/businesses.js';
 import { campaignsRouter } from './routes/campaigns.js';
 import { categoriesRouter } from './routes/categories.js';
 import { creativesRouter } from './routes/creatives.js';
+import { deviceRouter } from './routes/device.js';
+import { displaysRouter } from './routes/displays.js';
 import { healthRouter } from './routes/health.js';
+import { reportsRouter } from './routes/reports.js';
 
 export function createApp() {
   const app = express();
@@ -64,6 +67,9 @@ export function createApp() {
   app.use('/api/v1/businesses', businessesRouter);
   app.use('/api/v1/creatives', creativesRouter);
   app.use('/api/v1/campaigns', campaignsRouter);
+  app.use('/api/v1/displays', displaysRouter);
+  app.use('/api/v1/device', deviceRouter);
+  app.use('/api/v1/reports', reportsRouter);
   app.use('/api/v1/admin', adminRouter);
 
   // Ensure unknown /api/* routes always return JSON 404 (never SPA HTML)

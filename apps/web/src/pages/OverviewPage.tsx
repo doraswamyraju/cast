@@ -109,17 +109,19 @@ export function OverviewPage({ onNavigate }: { onNavigate: (tab: string) => void
 
           <button
             type="button"
-            onClick={() => onNavigate('businesses')}
+            onClick={() => onNavigate('displays')}
             className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 text-left transition hover:border-sky-500/40"
           >
             <div className="flex items-center justify-between text-slate-400">
-              <span className="text-xs font-medium">Display Partners</span>
+              <span className="text-xs font-medium">Display Monitors</span>
               <Monitor className="h-4 w-4 text-emerald-400" />
             </div>
             <p className="mt-2 text-2xl font-bold text-white">
-              {overview.stats.displayPartnerBusinesses}
+              {overview.stats.onlineDisplays} / {overview.stats.totalDisplays}
             </p>
-            <p className="mt-1 text-xs text-slate-400">Ready for monitor pairing</p>
+            <p className="mt-1 text-xs text-slate-400">
+              Online now ({overview.stats.completedPlays24h} plays in 24h)
+            </p>
           </button>
 
           <button

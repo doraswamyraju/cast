@@ -1,6 +1,7 @@
 import { AuthScreen } from './components/AuthScreen';
 import { DashboardShell } from './components/DashboardShell';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ScreenPlayerPage } from './pages/ScreenPlayerPage';
 
 function AppRoutes() {
   const { user, loading } = useAuth();
@@ -17,6 +18,12 @@ function AppRoutes() {
 }
 
 export function App() {
+  const isScreenRoute = window.location.pathname.startsWith('/screen');
+
+  if (isScreenRoute) {
+    return <ScreenPlayerPage />;
+  }
+
   return (
     <AuthProvider>
       <AppRoutes />

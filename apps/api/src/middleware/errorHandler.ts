@@ -44,13 +44,18 @@ export function errorHandler(
   }
 
   if (err instanceof ZodError) {
+    const details = err.errors.map((issue) => ({
+      path: issue.path.join('.'),
+      message: issue.message,
+    }));
+    const summary = details
+      .map((d) => (d.path ? `${d.path}: ${d.message}` : d.message))
+      .join('; ');
+
     res.status(400).json({
       error: 'VALIDATION_ERROR',
-      message: 'Invalid request payload',
-      details: err.errors.map((issue) => ({
-        path: issue.path.join('.'),
-        message: issue.message,
-      })),
+      message: summary || 'Invalid request payload',
+      details,
     });
     return;
   }

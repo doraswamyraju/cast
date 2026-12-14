@@ -11,6 +11,7 @@ import {
   powerSaveBlocker,
   protocol,
   screen,
+  shell,
   Tray,
   type Display,
 } from 'electron';
@@ -129,16 +130,57 @@ function broadcastSnapshot(): void {
   rebuildTrayMenu();
 }
 
+function getStartupShortcutPath(): string {
+  return path.join(
+    app.getPath('appData'),
+    'Microsoft',
+    'Windows',
+    'Start Menu',
+    'Programs',
+    'Startup',
+    'JCI Cast Player.lnk'
+  );
+}
+
+function getLaunchExecutablePath(): string {
+  // For electron-builder Portable builds, process.execPath is a temporary %TEMP% path
+  // that vanishes on reboot; PORTABLE_EXECUTABLE_FILE points to the real .exe location.
+  return process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+}
+
 function applyAutoStartSetting(enabled: boolean): void {
   try {
-    if (app.isPackaged) {
-      app.setLoginItemSettings({
-        openAtLogin: enabled,
-        openAsHidden: false,
-      });
+    if (!app.isPackaged) return;
+
+    if (process.platform === 'win32') {
+      const shortcutPath = getStartupShortcutPath();
+      const targetExe = getLaunchExecutablePath();
+
+      // Clear legacy Electron Registry entry so Windows doesn't double-launch
+      app.setLoginItemSettings({ openAtLogin: false });
+
+      if (enabled) {
+        fs.mkdirSync(path.dirname(shortcutPath), { recursive: true });
+        shell.writeShortcutLink(shortcutPath, 'replace', {
+          target: targetExe,
+          args: '--autostart',
+          cwd: path.dirname(targetExe),
+          description: 'JCI Cast Digital Advertising Monitor Player',
+          icon: targetExe,
+          iconIndex: 0,
+        });
+      } else if (fs.existsSync(shortcutPath)) {
+        fs.rmSync(shortcutPath, { force: true });
+      }
+      return;
     }
+
+    app.setLoginItemSettings({
+      openAtLogin: enabled,
+      openAsHidden: false,
+    });
   } catch (err) {
-    console.error('[autostart] Failed to configure login item:', err);
+    console.error('[autostart] Failed to configure startup shortcut:', err);
   }
 }
 
@@ -626,8 +668,23 @@ if (!gotLock) {
 
     registerIpcHandlers();
     setupTray();
-    createOrRecreateWindow();
     startBackgroundLoops();
+
+    const launchedFromStartup = process.argv.includes('--autostart');
+    const launchWindow = () => {
+      createOrRecreateWindow();
+      if (store.get().deviceToken) {
+        void syncPlaylist();
+        void flushEvents();
+      }
+    };
+
+    if (launchedFromStartup) {
+      // Wait briefly on Windows login so Explorer & Monitor 2 driver finish initializing
+      setTimeout(launchWindow, 5000);
+    } else {
+      launchWindow();
+    }
 
     // Auto-recover if Monitor 2 is plugged in / unplugged / rearranged
     const handleDisplayChange = () => {
@@ -639,11 +696,6 @@ if (!gotLock) {
     screen.on('display-added', handleDisplayChange);
     screen.on('display-removed', handleDisplayChange);
     screen.on('display-metrics-changed', handleDisplayChange);
-
-    if (store.get().deviceToken) {
-      void syncPlaylist();
-      void flushEvents();
-    }
   });
 
   app.on('before-quit', () => {

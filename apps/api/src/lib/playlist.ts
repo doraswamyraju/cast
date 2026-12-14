@@ -128,6 +128,8 @@ export async function buildDevicePlaylist(
         );
       case CampaignTargetMode.BUSINESSES:
         return campaign.targetBusinessIds.includes(device.businessId);
+      case CampaignTargetMode.DEVICES:
+        return campaign.targetDeviceIds.includes(device.id);
       default:
         return false;
     }

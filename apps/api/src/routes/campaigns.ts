@@ -3,9 +3,11 @@ import {
   CampaignStatus,
   CampaignTargetMode,
   CreativeStatus,
+  DeviceStatus,
 } from '@prisma/client';
 import { z } from 'zod';
 import { writeAuditLog } from '../lib/audit.js';
+import { isDeviceOnline } from '../lib/playlist.js';
 import { prisma } from '../lib/prisma.js';
 import { isAdminRole, requireAuth } from '../middleware/auth.js';
 import { ApiError } from '../middleware/errorHandler.js';
@@ -24,6 +26,7 @@ const createCampaignSchema = z.object({
   targetAreas: z.array(z.string().trim().min(1)).optional().default([]),
   targetCategoryIds: z.array(z.string().trim().min(1)).optional().default([]),
   targetBusinessIds: z.array(z.string().trim().min(1)).optional().default([]),
+  targetDeviceIds: z.array(z.string().trim().min(1)).optional().default([]),
   notes: z.string().trim().max(400).optional().nullable(),
   activateImmediately: z.boolean().optional().default(false),
 });
@@ -38,6 +41,7 @@ const updateCampaignSchema = z.object({
   targetAreas: z.array(z.string().trim().min(1)).optional(),
   targetCategoryIds: z.array(z.string().trim().min(1)).optional(),
   targetBusinessIds: z.array(z.string().trim().min(1)).optional(),
+  targetDeviceIds: z.array(z.string().trim().min(1)).optional(),
   status: z.nativeEnum(CampaignStatus).optional(),
   notes: z.string().trim().max(400).nullable().optional(),
   rejectionReason: z.string().trim().max(300).nullable().optional(),
@@ -65,7 +69,7 @@ const CAMPAIGN_INCLUDE = {
  */
 campaignsRouter.get('/targeting-options', requireAuth, async (_req, res, next) => {
   try {
-    const [categories, displayPartners] = await Promise.all([
+    const [categories, displayPartners, rawDisplays] = await Promise.all([
       prisma.category.findMany({
         where: { isActive: true },
         orderBy: { name: 'asc' },
@@ -82,16 +86,55 @@ campaignsRouter.get('/targeting-options', requireAuth, async (_req, res, next) =
           category: { select: { id: true, name: true } },
         },
       }),
+      prisma.displayDevice.findMany({
+        where: {
+          status: { not: DeviceStatus.SUSPENDED },
+          business: { isActive: true },
+        },
+        orderBy: [{ business: { area: 'asc' } }, { name: 'asc' }],
+        select: {
+          id: true,
+          name: true,
+          locationNote: true,
+          resolution: true,
+          status: true,
+          lastSeenAt: true,
+          business: {
+            select: {
+              id: true,
+              name: true,
+              area: true,
+              city: true,
+              category: { select: { id: true, name: true } },
+            },
+          },
+        },
+      }),
     ]);
 
     const areas = Array.from(
       new Set(displayPartners.map((b) => b.area.trim()).filter(Boolean))
     ).sort();
 
+    const displays = rawDisplays.map((d) => ({
+      id: d.id,
+      name: d.name,
+      locationNote: d.locationNote,
+      resolution: d.resolution,
+      status: d.status,
+      isOnline: d.status === DeviceStatus.ACTIVE && isDeviceOnline(d.lastSeenAt),
+      businessId: d.business.id,
+      businessName: d.business.name,
+      area: d.business.area,
+      city: d.business.city,
+      categoryName: d.business.category?.name ?? null,
+    }));
+
     res.json({
       areas,
       categories,
       displayPartners,
+      displays,
     });
   } catch (err) {
     next(err);
@@ -193,6 +236,10 @@ campaignsRouter.post('/', requireAuth, async (req, res, next) => {
         targetBusinessIds:
           data.targetMode === CampaignTargetMode.BUSINESSES
             ? data.targetBusinessIds
+            : [],
+        targetDeviceIds:
+          data.targetMode === CampaignTargetMode.DEVICES
+            ? data.targetDeviceIds
             : [],
         notes: data.notes ?? null,
         status: canActivateNow
@@ -298,6 +345,9 @@ campaignsRouter.patch('/:id', requireAuth, async (req, res, next) => {
           : {}),
         ...(data.targetBusinessIds !== undefined
           ? { targetBusinessIds: data.targetBusinessIds }
+          : {}),
+        ...(data.targetDeviceIds !== undefined
+          ? { targetDeviceIds: data.targetDeviceIds }
           : {}),
         ...(data.notes !== undefined ? { notes: data.notes } : {}),
         ...(data.status !== undefined

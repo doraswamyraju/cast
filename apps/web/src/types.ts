@@ -2,7 +2,12 @@ export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'ADVERTISER' | 'DISPLAY_PARTNER
 export type UserStatus = 'ACTIVE' | 'SUSPENDED';
 export type CreativeType = 'IMAGE' | 'VIDEO';
 export type CreativeStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
-export type CampaignTargetMode = 'ALL' | 'AREAS' | 'CATEGORIES' | 'BUSINESSES';
+export type CampaignTargetMode =
+  | 'ALL'
+  | 'AREAS'
+  | 'CATEGORIES'
+  | 'BUSINESSES'
+  | 'DEVICES';
 export type CampaignStatus =
   | 'DRAFT'
   | 'PENDING_APPROVAL'
@@ -91,6 +96,7 @@ export interface Campaign {
   targetAreas: string[];
   targetCategoryIds: string[];
   targetBusinessIds: string[];
+  targetDeviceIds: string[];
   status: CampaignStatus;
   notes: string | null;
   rejectionReason: string | null;
@@ -109,6 +115,20 @@ export interface Campaign {
   approvedBy: { id: string; fullName: string; email: string } | null;
 }
 
+export interface AvailableMonitorOption {
+  id: string;
+  name: string;
+  locationNote: string | null;
+  resolution: string | null;
+  status: DeviceStatus;
+  isOnline: boolean;
+  businessId: string;
+  businessName: string;
+  area: string;
+  city: string;
+  categoryName: string | null;
+}
+
 export interface TargetingOptions {
   areas: string[];
   categories: { id: string; name: string; slug: string }[];
@@ -119,6 +139,7 @@ export interface TargetingOptions {
     city: string;
     category: { id: string; name: string } | null;
   }[];
+  displays: AvailableMonitorOption[];
 }
 
 export interface AuditLog {

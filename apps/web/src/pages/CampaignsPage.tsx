@@ -35,6 +35,7 @@ export function CampaignsPage({ onNavigate }: { onNavigate: (tab: string) => voi
     areas: [],
     categories: [],
     displayPartners: [],
+    displays: [],
   });
   const [filter, setFilter] = useState<'ALL' | CampaignStatus>('ALL');
   const [loading, setLoading] = useState(true);
@@ -184,6 +185,13 @@ export function CampaignsPage({ onNavigate }: { onNavigate: (tab: string) => voi
         (id) => targeting.categories.find((cat) => cat.id === id)?.name ?? id
       );
       return `Categories: ${names.join(', ') || 'None selected'}`;
+    }
+    if (c.targetMode === 'DEVICES') {
+      const names = (c.targetDeviceIds ?? []).map((id) => {
+        const d = targeting.displays.find((disp) => disp.id === id);
+        return d ? `${d.name} (${d.businessName})` : id;
+      });
+      return `Monitors: ${names.join(', ') || 'None selected'}`;
     }
     const names = c.targetBusinessIds.map(
       (id) => targeting.displayPartners.find((p) => p.id === id)?.name ?? id

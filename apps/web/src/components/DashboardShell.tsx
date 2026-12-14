@@ -23,6 +23,7 @@ import { DisplaysPage } from '../pages/DisplaysPage';
 import { OverviewPage } from '../pages/OverviewPage';
 import { ReportsPage } from '../pages/ReportsPage';
 import { UsersPage } from '../pages/UsersPage';
+import { FloatingActionMenu } from './FloatingActionMenu';
 
 interface NavItem {
   id: string;
@@ -48,6 +49,7 @@ export function DashboardShell() {
   const { user, isAdmin, logout } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const visibleNav = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
 
@@ -203,10 +205,21 @@ export function DashboardShell() {
           </button>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
+        <main key={refreshKey} className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 pb-24">
           {renderContent()}
         </main>
       </div>
+
+      <FloatingActionMenu
+        onMonitorAdded={() => {
+          setActiveTab('displays');
+          setRefreshKey((k) => k + 1);
+        }}
+        onAdCreated={() => {
+          setActiveTab('campaigns');
+          setRefreshKey((k) => k + 1);
+        }}
+      />
     </div>
   );
 }

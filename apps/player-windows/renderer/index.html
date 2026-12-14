@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JCI Cast Player</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- 1. Pairing Screen -->
+    <main id="view-pair" class="screen hidden">
+      <div class="pair-card">
+        <div class="brand-badge">JCI TIRUPATI INNOVATIONS</div>
+        <h1>JCI Cast Monitor Player</h1>
+        <p class="subtitle">
+          Enter the 6-character pairing code from your Admin Dashboard → Display Monitors.
+        </p>
+
+        <div id="pair-error" class="alert hidden"></div>
+
+        <form id="pair-form">
+          <label for="pairing-code">Pairing Code</label>
+          <input
+            id="pairing-code"
+            type="text"
+            maxlength="12"
+            autocomplete="off"
+            placeholder="JUG43A"
+            required
+          />
+
+          <details class="server-settings">
+            <summary>Server Settings</summary>
+            <label for="server-url">JCI Cast Server URL</label>
+            <input
+              id="server-url"
+              type="url"
+              placeholder="http://cast.jcitirupatiinnovations.com"
+            />
+          </details>
+
+          <button id="pair-btn" type="submit" class="btn-primary">
+            Connect Display
+          </button>
+        </form>
+
+        <p class="hint">
+          Once paired, this app auto-starts with Windows and displays ads fullscreen on your
+          secondary monitor (Monitor 2) without interrupting your primary screen.
+        </p>
+      </div>
+    </main>
+
+    <!-- 2. Standby Screen (Paired, no active campaigns cached yet) -->
+    <main id="view-standby" class="screen hidden">
+      <div class="standby-box">
+        <div class="brand-badge">JCI TIRUPATI INNOVATIONS</div>
+        <h1 class="standby-title">Digital Advertising Network</h1>
+        <p id="standby-device" class="standby-meta"></p>
+        <div id="standby-status" class="pill">Connected • Waiting for active campaigns...</div>
+      </div>
+    </main>
+
+    <!-- 3. Suspended Screen -->
+    <main id="view-suspended" class="screen hidden">
+      <div class="standby-box">
+        <div class="brand-badge danger">DISPLAY SUSPENDED</div>
+        <h1 class="standby-title">Paused by Administrator</h1>
+        <p id="suspended-device" class="standby-meta"></p>
+        <p class="hint">Playback will automatically resume once reactivated.</p>
+      </div>
+    </main>
+
+    <!-- 4. Fullscreen Playback Stage -->
+    <main id="view-stage" class="stage hidden">
+      <img id="stage-img" class="stage-media hidden" alt="Advertisement" />
+      <video
+        id="stage-video"
+        class="stage-media hidden"
+        autoplay
+        muted
+        playsinline
+      ></video>
+
+      <!-- Single-monitor banner (only visible when only 1 display is attached) -->
+      <div id="single-monitor-bar" class="single-bar hidden">
+        <span>
+          Single-monitor preview • Connect Monitor 2 (Win + P → Extend) for automatic
+          secondary-screen fullscreen
+        </span>
+        <div class="bar-actions">
+          <button id="btn-sync" type="button">Sync</button>
+          <button id="btn-fs" type="button">Fullscreen</button>
+          <button id="btn-unpair" type="button" class="danger-btn">Unpair</button>
+        </div>
+      </div>
+    </main>
+
+    <script src="./renderer.js"></script>
+  </body>
+</html>

@@ -4,7 +4,8 @@
   "private": true,
   "description": "JCI Tirupati Innovations – Digital Advertising Network (API + Web Portal)",
   "workspaces": [
-    "apps/*"
+    "apps/api",
+    "apps/web"
   ],
   "scripts": {
     "dev:api": "npm run dev --workspace=@jci-cast/api",

@@ -1,0 +1,63 @@
+{
+  "name": "@jci-cast/player-windows",
+  "version": "1.0.0",
+  "description": "JCI Tirupati Innovations — Windows Digital Advertising Monitor Player",
+  "author": "JCI Tirupati Innovations",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build:ts": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "npm run build:ts && electron .",
+    "dist:win": "npm run build:ts && electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "electron": "^35.2.1",
+    "electron-builder": "^26.0.12",
+    "typescript": "^5.8.2"
+  },
+  "build": {
+    "appId": "com.jcitirupatiinnovations.castplayer",
+    "productName": "JCI Cast Player",
+    "copyright": "Copyright © 2026 JCI Tirupati Innovations",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "renderer/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "artifactName": "JCI-Cast-Player-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "JCI-Cast-Player-Portable-${version}.exe"
+    }
+  }
+}

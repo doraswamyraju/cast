@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Check,
   Copy,
+  Download,
   ExternalLink,
   ListVideo,
   Monitor,
@@ -199,6 +200,33 @@ export function DisplaysPage({ onNavigate }: { onNavigate: (tab: string) => void
           <span>{error}</span>
         </div>
       )}
+
+      {/* Windows Monitor Player Download Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-500/25 bg-sky-500/10 p-4">
+        <div className="flex items-start gap-3">
+          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300">
+            <Monitor className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-white">
+              JCI Cast Windows Monitor Player (.exe)
+            </p>
+            <p className="mt-0.5 text-xs text-slate-300">
+              Install once on any partner Windows PC — auto-starts on reboot, locks
+              fullscreen to Monitor 2 without touching Monitor 1, and caches ads offline.
+            </p>
+          </div>
+        </div>
+        <a
+          href="https://github.com/doraswamyraju/cast/releases/latest"
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+        >
+          <Download className="h-3.5 w-3.5" />
+          Download Windows Installer
+        </a>
+      </div>
 
       {showForm && (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">

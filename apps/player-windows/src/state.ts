@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { PersistedState, QueuedPlaybackEvent } from './types';
 
-export const DEFAULT_SERVER_URL = 'http://cast.jcitirupatiinnovations.com';
+export const DEFAULT_SERVER_URL = 'https://cast.jcitirupatiinnovations.com';
 
 const DEFAULT_STATE: PersistedState = {
   serverUrl: DEFAULT_SERVER_URL,
@@ -90,7 +90,7 @@ export function normalizeServerUrl(raw: string): string {
   const trimmed = raw.trim().replace(/\/+$/, '');
   if (!trimmed) return DEFAULT_SERVER_URL;
   if (!/^https?:\/\//i.test(trimmed)) {
-    return `http://${trimmed}`;
+    return `https://${trimmed}`;
   }
   return trimmed;
 }

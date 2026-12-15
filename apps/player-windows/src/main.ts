@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -11,7 +12,6 @@ import {
   powerSaveBlocker,
   protocol,
   screen,
-  shell,
   Tray,
   type Display,
 } from 'electron';
@@ -130,6 +130,9 @@ function broadcastSnapshot(): void {
   rebuildTrayMenu();
 }
 
+const WIN_RUN_REG_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
+const WIN_RUN_REG_VALUE = 'JCICastPlayer';
+
 function getStartupShortcutPath(): string {
   return path.join(
     app.getPath('appData'),
@@ -148,9 +151,30 @@ function getLaunchExecutablePath(): string {
   return process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
 }
 
-function isAutoStartShortcutPresent(): boolean {
+function appendStartupLog(message: string): void {
+  try {
+    const logPath = path.join(app.getPath('userData'), 'startup.log');
+    fs.appendFileSync(
+      logPath,
+      `[${new Date().toISOString()}] ${message}\n`,
+      'utf8'
+    );
+  } catch {
+    // Ignore log errors
+  }
+}
+
+function isAutoStartRegistered(): boolean {
   if (process.platform !== 'win32') return store.get().autoStart;
-  return fs.existsSync(getStartupShortcutPath());
+  try {
+    execFileSync('reg', ['query', WIN_RUN_REG_KEY, '/v', WIN_RUN_REG_VALUE], {
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function applyAutoStartSetting(enabled: boolean): void {
@@ -158,37 +182,43 @@ function applyAutoStartSetting(enabled: boolean): void {
     if (!app.isPackaged) return;
 
     if (process.platform === 'win32') {
-      const shortcutPath = getStartupShortcutPath();
       const targetExe = getLaunchExecutablePath();
+      const legacyShortcut = getStartupShortcutPath();
+
+      // Remove legacy Startup folder shortcut so Windows doesn't double-launch or ignore it
+      if (fs.existsSync(legacyShortcut)) {
+        fs.rmSync(legacyShortcut, { force: true });
+      }
 
       if (enabled) {
-        fs.mkdirSync(path.dirname(shortcutPath), { recursive: true });
-        // 'create' creates a new shortcut or overwrites an existing one ('replace' fails if missing!)
-        const created = shell.writeShortcutLink(shortcutPath, 'create', {
-          target: targetExe,
-          args: '--autostart',
-          cwd: path.dirname(targetExe),
-          description: 'JCI Cast Digital Advertising Monitor Player',
-          icon: targetExe,
-          iconIndex: 0,
-        });
-
-        if (created && fs.existsSync(shortcutPath)) {
-          // Clear Registry entry so Windows launches cleanly via the Startup folder shortcut
-          app.setLoginItemSettings({ openAtLogin: false });
-        } else {
-          // Fallback to Windows Registry Run key if Startup folder is restricted
-          app.setLoginItemSettings({
-            openAtLogin: true,
-            path: targetExe,
-            args: ['--autostart'],
-          });
-        }
+        const regCommand = `"${targetExe}" --autostart`;
+        execFileSync(
+          'reg',
+          [
+            'add',
+            WIN_RUN_REG_KEY,
+            '/v',
+            WIN_RUN_REG_VALUE,
+            '/t',
+            'REG_SZ',
+            '/d',
+            regCommand,
+            '/f',
+          ],
+          { stdio: 'ignore', windowsHide: true }
+        );
+        appendStartupLog(`Auto-start enabled in HKCU Run: ${regCommand}`);
       } else {
-        app.setLoginItemSettings({ openAtLogin: false });
-        if (fs.existsSync(shortcutPath)) {
-          fs.rmSync(shortcutPath, { force: true });
+        try {
+          execFileSync(
+            'reg',
+            ['delete', WIN_RUN_REG_KEY, '/v', WIN_RUN_REG_VALUE, '/f'],
+            { stdio: 'ignore', windowsHide: true }
+          );
+        } catch {
+          // Value may not exist
         }
+        appendStartupLog('Auto-start disabled in HKCU Run');
       }
       return;
     }
@@ -198,7 +228,10 @@ function applyAutoStartSetting(enabled: boolean): void {
       openAsHidden: false,
     });
   } catch (err) {
-    console.error('[autostart] Failed to configure startup shortcut:', err);
+    appendStartupLog(
+      `Failed to configure auto-start: ${err instanceof Error ? err.message : String(err)}`
+    );
+    console.error('[autostart] Failed to configure HKCU Run entry:', err);
   }
 }
 
@@ -369,7 +402,7 @@ function rebuildTrayMenu(): void {
       },
     },
     {
-      label: isAutoStartShortcutPresent()
+      label: isAutoStartRegistered()
         ? 'Start Automatically with Windows (Active)'
         : 'Start Automatically with Windows',
       type: 'checkbox',
@@ -671,6 +704,9 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     const userDataDir = app.getPath('userData');
+    appendStartupLog(
+      `App ready (v${app.getVersion()}) argv=${JSON.stringify(process.argv)} execPath=${process.execPath} displays=${screen.getAllDisplays().length}`
+    );
     store = new StateStore(userDataDir);
     cache = new MediaCache(userDataDir);
 

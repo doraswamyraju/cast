@@ -1,7 +1,9 @@
 !macro customInstall
-  CreateShortCut "$SMSTARTUP\JCI Cast Player.lnk" "$INSTDIR\${APP_EXECUTABLE_FILENAME}" "--autostart"
+  Delete "$SMSTARTUP\JCI Cast Player.lnk"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "JCICastPlayer" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --autostart'
 !macroend
 
 !macro customUnInstall
   Delete "$SMSTARTUP\JCI Cast Player.lnk"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "JCICastPlayer"
 !macroend

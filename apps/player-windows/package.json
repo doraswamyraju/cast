@@ -1,6 +1,6 @@
 {
   "name": "@jci-cast/player-windows",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "JCI Tirupati Innovations — Windows Digital Advertising Monitor Player",
   "author": "JCI Tirupati Innovations",
   "private": true,
@@ -56,6 +56,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "runAfterFinish": true,
+      "include": "build/installer.nsh",
       "artifactName": "JCI-Cast-Player-Setup-${version}.exe"
     },
     "portable": {

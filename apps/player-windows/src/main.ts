@@ -148,6 +148,11 @@ function getLaunchExecutablePath(): string {
   return process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
 }
 
+function isAutoStartShortcutPresent(): boolean {
+  if (process.platform !== 'win32') return store.get().autoStart;
+  return fs.existsSync(getStartupShortcutPath());
+}
+
 function applyAutoStartSetting(enabled: boolean): void {
   try {
     if (!app.isPackaged) return;
@@ -156,12 +161,10 @@ function applyAutoStartSetting(enabled: boolean): void {
       const shortcutPath = getStartupShortcutPath();
       const targetExe = getLaunchExecutablePath();
 
-      // Clear legacy Electron Registry entry so Windows doesn't double-launch
-      app.setLoginItemSettings({ openAtLogin: false });
-
       if (enabled) {
         fs.mkdirSync(path.dirname(shortcutPath), { recursive: true });
-        shell.writeShortcutLink(shortcutPath, 'replace', {
+        // 'create' creates a new shortcut or overwrites an existing one ('replace' fails if missing!)
+        const created = shell.writeShortcutLink(shortcutPath, 'create', {
           target: targetExe,
           args: '--autostart',
           cwd: path.dirname(targetExe),
@@ -169,8 +172,23 @@ function applyAutoStartSetting(enabled: boolean): void {
           icon: targetExe,
           iconIndex: 0,
         });
-      } else if (fs.existsSync(shortcutPath)) {
-        fs.rmSync(shortcutPath, { force: true });
+
+        if (created && fs.existsSync(shortcutPath)) {
+          // Clear Registry entry so Windows launches cleanly via the Startup folder shortcut
+          app.setLoginItemSettings({ openAtLogin: false });
+        } else {
+          // Fallback to Windows Registry Run key if Startup folder is restricted
+          app.setLoginItemSettings({
+            openAtLogin: true,
+            path: targetExe,
+            args: ['--autostart'],
+          });
+        }
+      } else {
+        app.setLoginItemSettings({ openAtLogin: false });
+        if (fs.existsSync(shortcutPath)) {
+          fs.rmSync(shortcutPath, { force: true });
+        }
       }
       return;
     }
@@ -337,7 +355,9 @@ function rebuildTrayMenu(): void {
       },
     },
     {
-      label: 'Start Automatically with Windows',
+      label: isAutoStartShortcutPresent()
+        ? 'Start Automatically with Windows (Active)'
+        : 'Start Automatically with Windows',
       type: 'checkbox',
       checked: s.autoStart,
       click: (item) => {

@@ -222,13 +222,13 @@ function createOrRecreateWindow(): void {
       width,
       height,
       frame: false,
-      resizable: false,
+      resizable: true,
       movable: false,
       minimizable: false,
       skipTaskbar: true,
-      focusable: false,
+      fullscreenable: true,
       backgroundColor: '#000000',
-      show: false,
+      show: true,
       icon: getAssetIconPath(),
       webPreferences: {
         preload: path.join(__dirname, 'preload.js'),
@@ -237,12 +237,20 @@ function createOrRecreateWindow(): void {
       },
     });
 
-    mainWindow.once('ready-to-show', () => {
+    const enforceMonitorFullscreen = () => {
       if (!mainWindow || mainWindow.isDestroyed()) return;
-      mainWindow.setBounds(target.display.bounds);
+      const freshTarget = getTargetDisplay();
+      if (!freshTarget.isSecondary && store.get().selectedDisplayId === 'auto') return;
+      mainWindow.setBounds(freshTarget.display.bounds);
       mainWindow.setFullScreen(true);
-      mainWindow.showInactive();
-    });
+      mainWindow.setAlwaysOnTop(true, 'normal');
+      mainWindow.show();
+      mainWindow.blur();
+    };
+
+    mainWindow.once('ready-to-show', enforceMonitorFullscreen);
+    mainWindow.webContents.once('did-finish-load', enforceMonitorFullscreen);
+    setTimeout(enforceMonitorFullscreen, 3000);
   } else {
     // Pairing window OR single-monitor preview window on primary display
     const primary = screen.getPrimaryDisplay();
@@ -339,7 +347,13 @@ function rebuildTrayMenu(): void {
         if (!mainWindow || mainWindow.isDestroyed()) {
           createOrRecreateWindow();
         } else {
-          mainWindow.showInactive();
+          const target = getTargetDisplay();
+          mainWindow.setBounds(target.display.bounds);
+          if (target.isSecondary || store.get().selectedDisplayId !== 'auto') {
+            mainWindow.setFullScreen(true);
+          }
+          mainWindow.show();
+          mainWindow.blur();
         }
       },
     },
@@ -702,6 +716,12 @@ if (!gotLock) {
     if (launchedFromStartup) {
       // Wait briefly on Windows login so Explorer & Monitor 2 driver finish initializing
       setTimeout(launchWindow, 5000);
+      // Secondary check at 15s in case an HDMI monitor wakes slowly after login
+      setTimeout(() => {
+        if (store.get().deviceToken && (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible())) {
+          launchWindow();
+        }
+      }, 15000);
     } else {
       launchWindow();
     }

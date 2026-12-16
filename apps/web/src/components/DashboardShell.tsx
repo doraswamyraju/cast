@@ -9,11 +9,14 @@ import {
   Megaphone,
   Menu,
   Monitor,
+  Moon,
+  Sun,
   Tags,
   Users,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { AuditLogsPage } from '../pages/AuditLogsPage';
 import { BusinessesPage } from '../pages/BusinessesPage';
 import { CampaignsPage } from '../pages/CampaignsPage';
@@ -47,6 +50,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export function DashboardShell() {
   const { user, isAdmin, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [activeTab, setActiveTab] = useState('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -157,8 +161,26 @@ export function DashboardShell() {
 
         <button
           type="button"
+          onClick={toggleTheme}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950/50 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+        >
+          {theme === 'dark' ? (
+            <>
+              <Sun className="h-3.5 w-3.5 text-amber-400" />
+              Switch to Light Mode
+            </>
+          ) : (
+            <>
+              <Moon className="h-3.5 w-3.5 text-sky-400" />
+              Switch to Dark Mode
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
           onClick={() => void logout()}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-800 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-800 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
         >
           <LogOut className="h-3.5 w-3.5" />
           Sign Out
@@ -196,13 +218,27 @@ export function DashboardShell() {
             <Monitor className="h-5 w-5 text-sky-400" />
             <span className="text-sm font-bold text-white">JCI Cast</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="rounded-lg border border-slate-800 p-2 text-slate-300"
-          >
-            {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="rounded-lg border border-slate-800 p-2 text-slate-300"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4 text-amber-400" />
+              ) : (
+                <Moon className="h-4 w-4 text-sky-400" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="rounded-lg border border-slate-800 p-2 text-slate-300"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
         </header>
 
         <main key={refreshKey} className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 pb-24">

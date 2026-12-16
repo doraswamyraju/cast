@@ -23,7 +23,7 @@ export function FloatingActionMenu({
           type="button"
           aria-label="Close quick actions"
           onClick={() => setMenuOpen(false)}
-          className="fixed inset-0 z-30 bg-slate-950/40 backdrop-blur-[1px]"
+          className="modal-backdrop fixed inset-0 z-30 bg-slate-950/40 backdrop-blur-[1px]"
         />
       )}
 

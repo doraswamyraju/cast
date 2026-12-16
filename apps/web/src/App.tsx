@@ -1,6 +1,7 @@
 import { AuthScreen } from './components/AuthScreen';
 import { DashboardShell } from './components/DashboardShell';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { ScreenPlayerPage } from './pages/ScreenPlayerPage';
 
 function AppRoutes() {
@@ -25,8 +26,10 @@ export function App() {
   }
 
   return (
-    <AuthProvider>
-      <AppRoutes />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

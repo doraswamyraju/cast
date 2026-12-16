@@ -4,9 +4,12 @@ import {
   CheckCircle2,
   Database,
   LogIn,
+  Moon,
+  Sun,
   UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { apiFetch } from '../lib/api';
 import {
   signInWithGooglePopup,
@@ -39,6 +42,7 @@ function GoogleLogo() {
 
 export function AuthScreen() {
   const { login, loginWithGoogleToken, register } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [health, setHealth] = useState<HealthInfo | null>(null);
   const [authConfig, setAuthConfig] = useState<AuthConfigResponse | null>(null);
@@ -106,7 +110,26 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-10 text-slate-100">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 px-4 py-10 text-slate-100">
+      {/* Light / Dark Mode Toggle */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        className="absolute top-5 right-5 inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-xs font-medium text-slate-200 shadow-xs transition hover:border-slate-700 hover:bg-slate-800"
+      >
+        {theme === 'dark' ? (
+          <>
+            <Sun className="h-3.5 w-3.5 text-amber-400" />
+            Light Mode
+          </>
+        ) : (
+          <>
+            <Moon className="h-3.5 w-3.5 text-sky-400" />
+            Dark Mode
+          </>
+        )}
+      </button>
+
       <div className="w-full max-w-md">
         {/* Brand */}
         <div className="mb-8 flex flex-col items-center text-center">
@@ -175,7 +198,7 @@ export function AuthScreen() {
                 type="button"
                 disabled={googleLoading || submitting}
                 onClick={() => void handleGoogleContinue()}
-                className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-700 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-slate-100 disabled:opacity-50"
+                className="google-signin-btn flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-700 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-xs transition hover:bg-slate-100 disabled:opacity-50"
               >
                 <GoogleLogo />
                 {googleLoading ? 'Connecting to Google...' : 'Continue with Google'}

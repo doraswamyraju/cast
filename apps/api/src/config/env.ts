@@ -35,4 +35,10 @@ export const env = {
   jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '1h',
   jwtRefreshExpiresDays: Number(process.env.JWT_REFRESH_EXPIRES_DAYS ?? 30),
   jciIntegrationKey: process.env.JCI_INTEGRATION_KEY ?? '',
+  firebase: {
+    apiKey: (process.env.FIREBASE_API_KEY ?? '').trim(),
+    authDomain: (process.env.FIREBASE_AUTH_DOMAIN ?? '').trim(),
+    projectId: (process.env.FIREBASE_PROJECT_ID ?? '').trim(),
+    appId: (process.env.FIREBASE_APP_ID ?? '').trim(),
+  },
 };

@@ -6,6 +6,10 @@ import { z } from 'zod';
 import { env } from '../config/env.js';
 import { writeAuditLog } from '../lib/audit.js';
 import {
+  isFirebaseGoogleEnabled,
+  verifyFirebaseIdToken,
+} from '../lib/firebase.js';
+import {
   generateRefreshToken,
   getRefreshTokenExpiry,
   hashToken,
@@ -51,6 +55,10 @@ const externalExchangeSchema = z.object({
   isDisplayPartner: z.boolean().optional(),
 });
 
+const firebaseAuthSchema = z.object({
+  idToken: z.string().min(20, 'Firebase ID token is required'),
+});
+
 function sanitizeUser(user: User) {
   return {
     id: user.id,
@@ -58,6 +66,7 @@ function sanitizeUser(user: User) {
     phone: user.phone,
     fullName: user.fullName,
     externalMemberId: user.externalMemberId,
+    avatarUrl: user.avatarUrl,
     roles: user.roles,
     status: user.status,
     lastLoginAt: user.lastLoginAt,
@@ -87,6 +96,82 @@ async function issueTokenPair(user: User) {
 function getClientIp(req: Request): string | null {
   return req.ip ?? req.socket.remoteAddress ?? null;
 }
+
+/**
+ * Exposes public Firebase Web App config so the frontend renders
+ * "Continue with Google" automatically once configured in VPS .env.
+ */
+authRouter.get('/config', (_req, res) => {
+  const googleAuthEnabled = isFirebaseGoogleEnabled();
+  res.json({
+    googleAuthEnabled,
+    firebase: googleAuthEnabled ? env.firebase : null,
+  });
+});
+
+/**
+ * Sign in or register via Firebase Google OAuth 2.0 ID token.
+ * Also usable directly by your JCI Members App if it authenticates via Firebase.
+ */
+authRouter.post('/firebase', async (req, res, next) => {
+  try {
+    const { idToken } = firebaseAuthSchema.parse(req.body);
+    const verified = await verifyFirebaseIdToken(idToken);
+
+    let user = await prisma.user.findFirst({
+      where: {
+        OR: [{ firebaseUid: verified.uid }, { email: verified.email }],
+      },
+    });
+
+    let isNewUser = false;
+
+    if (!user) {
+      isNewUser = true;
+      user = await prisma.user.create({
+        data: {
+          email: verified.email,
+          fullName: verified.fullName,
+          firebaseUid: verified.uid,
+          avatarUrl: verified.avatarUrl,
+          roles: [UserRole.ADVERTISER],
+          lastLoginAt: new Date(),
+        },
+      });
+    } else {
+      if (user.status !== UserStatus.ACTIVE) {
+        throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'This account has been suspended.');
+      }
+
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          firebaseUid: verified.uid,
+          avatarUrl: verified.avatarUrl ?? user.avatarUrl,
+          lastLoginAt: new Date(),
+        },
+      });
+    }
+
+    const tokens = await issueTokenPair(user);
+
+    await writeAuditLog({
+      actorId: user.id,
+      action: isNewUser ? 'AUTH_GOOGLE_REGISTER' : 'AUTH_GOOGLE_LOGIN',
+      entityType: 'User',
+      entityId: user.id,
+      metadata: { email: user.email },
+      ipAddress: getClientIp(req),
+    });
+
+    res.status(isNewUser ? 201 : 200).json({
+      user: sanitizeUser(user),
+      ...tokens,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 authRouter.post('/register', async (req, res, next) => {
   try {

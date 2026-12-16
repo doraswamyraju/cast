@@ -23,6 +23,7 @@ export interface User {
   phone: string | null;
   fullName: string;
   externalMemberId: string | null;
+  avatarUrl?: string | null;
   roles: UserRole[];
   status: UserStatus;
   lastLoginAt: string | null;

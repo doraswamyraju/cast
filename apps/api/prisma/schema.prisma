@@ -66,6 +66,8 @@ model User {
   passwordHash     String?
   fullName         String
   externalMemberId String?        @unique
+  firebaseUid      String?        @unique
+  avatarUrl        String?
   roles            UserRole[]     @default([ADVERTISER])
   status           UserStatus     @default(ACTIVE)
   lastLoginAt      DateTime?

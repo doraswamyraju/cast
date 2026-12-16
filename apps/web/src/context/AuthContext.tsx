@@ -21,6 +21,7 @@ interface AuthContextValue {
   isAdmin: boolean;
   isSuperAdmin: boolean;
   login: (identifier: string, password: string) => Promise<void>;
+  loginWithGoogleToken: (idToken: string) => Promise<void>;
   register: (payload: {
     fullName: string;
     email: string;
@@ -68,6 +69,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: 'POST',
       skipAuth: true,
       body: JSON.stringify({ identifier, password }),
+    });
+    saveTokens(data.accessToken, data.refreshToken);
+    setUser(data.user);
+  }, []);
+
+  const loginWithGoogleToken = useCallback(async (idToken: string) => {
+    const data = await apiFetch<{
+      user: User;
+      accessToken: string;
+      refreshToken: string;
+    }>('/api/v1/auth/firebase', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ idToken }),
     });
     saveTokens(data.accessToken, data.refreshToken);
     setUser(data.user);
@@ -125,6 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdmin,
         isSuperAdmin,
         login,
+        loginWithGoogleToken,
         register,
         logout,
         refreshUser,

@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Database,
   LogIn,
-  Monitor,
   UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -111,13 +110,14 @@ export function AuthScreen() {
       <div className="w-full max-w-md">
         {/* Brand */}
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-500/15 ring-1 ring-sky-400/30">
-            <Monitor className="h-7 w-7 text-sky-400" />
+          <div className="rounded-2xl bg-white px-5 py-3 shadow-lg shadow-sky-500/10 ring-1 ring-white/20">
+            <img
+              src="/jci-logo.png"
+              alt="JCI Tirupati Innovations"
+              className="h-14 w-auto object-contain"
+            />
           </div>
-          <p className="mt-4 text-xs font-semibold tracking-wider text-sky-400 uppercase">
-            JCI Tirupati Innovations
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-white">
             JCI Cast Portal
           </h1>
           <p className="mt-1 text-sm text-slate-400">
